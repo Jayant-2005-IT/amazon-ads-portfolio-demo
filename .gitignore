@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+data/processed/
+.streamlit/secrets.toml
+.venv/
+.env
+data/**
+!data/dsr/
+!data/all order reports/
+!data/ppc_hourly/
+!data/dsr/demo_daily_sales.xlsx
+!data/all order reports/demo_orders_part_1.txt
+!data/all order reports/demo_orders_part_2.txt
+!data/ppc_hourly/demo_campaigns_part_1.csv
+!data/ppc_hourly/demo_campaigns_part_2.csv
