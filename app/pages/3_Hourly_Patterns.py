@@ -24,7 +24,7 @@ from eco_dashboard.dashboard_common import load_orders_hourly, sidebar_data_cont
 st.set_page_config(page_title="Hourly Patterns", page_icon="🕒", layout="wide")
 sidebar_data_controls()
 st.title("🕒 Hourly Order Patterns — Amazon.co.uk (UK local time)")
-st.caption("Portfolio demo ? Synthetic data")
+st.caption("Portfolio demo | Synthetic data")
 st.caption("Built from the raw order reports; purchase times are converted from UTC to Europe/London (auto GMT/BST).")
 
 hourly = load_orders_hourly()

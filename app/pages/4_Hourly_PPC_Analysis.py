@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import sys
 from pathlib import Path
@@ -21,7 +21,7 @@ from eco_dashboard.ppc_pipeline import (
 
 st.set_page_config(page_title="Hourly PPC Dayparting | Portfolio Demo", layout="wide")
 st.title("⚡ Hourly PPC & Weekday Pattern Inspector")
-st.caption("Portfolio demo ? Synthetic data")
+st.caption("Portfolio demo | Synthetic data")
 
 render_ppc_sidebar_controls()
 ppc_camp = load_ppc_campaign_hourly()

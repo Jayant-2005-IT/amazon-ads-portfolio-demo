@@ -19,11 +19,11 @@ import streamlit as st  # noqa: E402
 
 from eco_dashboard.dashboard_common import load_dsr_daily, load_orders, sidebar_data_controls  # noqa: E402
 
-st.set_page_config(page_title="Amazon UK Ads and Sales Demo", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Amazon UK PPC Dayparting Dashboard", page_icon="📊", layout="wide")
 sidebar_data_controls()
 
-st.title("📊 EcoSoul — Amazon.co.uk Performance")
-st.caption("Portfolio demo ? Synthetic data")
+st.title("📊 Amazon.co.uk Performance")
+st.caption("Portfolio demo | Synthetic data")
 st.caption(
     "Ads vs. total sales, organic mix, and hourly order patterns. "
     "Order data is filtered to Amazon.co.uk and shown in UK local time (GMT/BST)."
@@ -48,7 +48,7 @@ st.markdown(
       free-pick chart for any other DSR metric.
     - **Hourly Patterns** — hour-of-day order/sales patterns built from the raw order
       reports (Amazon.co.uk only, converted from UTC to UK local time).
-    - **Hourly PPC Analysis** ? campaign efficiency by hour and weekday.
+    - **Hourly PPC Analysis** - campaign efficiency by hour and weekday.
     """
 )
 

@@ -24,7 +24,7 @@ from eco_dashboard.dashboard_common import load_dsr_daily, sidebar_data_controls
 st.set_page_config(page_title="Organic vs Ads", page_icon="🌱", layout="wide")
 sidebar_data_controls()
 st.title("🌱 Organic vs Ads")
-st.caption("Portfolio demo ? Synthetic data")
+st.caption("Portfolio demo | Synthetic data")
 
 df = load_dsr_daily().sort_values("date")
 min_d, max_d = df["date"].min().date(), df["date"].max().date()

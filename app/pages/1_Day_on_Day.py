@@ -24,7 +24,7 @@ from eco_dashboard.dashboard_common import load_dsr_daily, sidebar_data_controls
 st.set_page_config(page_title="Day on Day", page_icon="📈", layout="wide")
 sidebar_data_controls()
 st.title("📈 Day on Day — TACOS, Sales & Spend")
-st.caption("Portfolio demo ? Synthetic data")
+st.caption("Portfolio demo | Synthetic data")
 
 df = load_dsr_daily().sort_values("date")
 
