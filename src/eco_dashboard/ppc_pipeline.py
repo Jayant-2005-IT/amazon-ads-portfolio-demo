@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from pathlib import Path
 import numpy as np
@@ -211,15 +211,13 @@ def load_ppc_campaign_hourly() -> pd.DataFrame:
 
 
 def render_ppc_sidebar_controls() -> None:
-    with st.sidebar:
-        st.divider()
-        st.caption(f"📁 **PPC Source:** `{PPC_RAW_SOURCE}`")
-        if st.button("🔄 Rebuild PPC Hourly Data", use_container_width=True):
-            with st.spinner("Rebuilding Hourly PPC Parquet cache..."):
+    with st.sidebar.expander("Data tools"):
+        st.caption("Fictional Amazon UK hourly campaign reports")
+        if st.button("Rebuild hourly campaign data", width="stretch"):
+            with st.spinner("Rebuilding data..."):
                 rebuilt = build_ppc_pipeline(force=True)
-                st.cache_data.clear()
+            st.cache_data.clear()
             if rebuilt:
-                st.success("PPC Hourly cache rebuilt!")
                 st.rerun()
             else:
-                st.warning(f"No valid Excel/CSV files found in {PPC_RAW_SOURCE}")
+                st.warning("No supported campaign reports were found.")

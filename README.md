@@ -17,7 +17,7 @@ Open the local URL printed by Streamlit. The launcher builds the daily sales and
 
 1. Open **Hourly Patterns** to see how order demand varies across the day in UK local time.
 2. Open **Hourly PPC Analysis** and select **Workspace** and **Desk Trays | Discovery**.
-3. In the weekday chart, select a weekday and compare spend, attributed sales, and ACOS for 08:00?10:00 and 18:00?22:00. Select one metric at a time for a readable scale, or use the table to compare the values directly.
+3. Start with the **Weekday heatmap** on ACOS. Compare weekday mornings (08:00 to 10:00) with evenings (18:00 to 22:00), then switch to **Spend with no sales** to check hours where the campaign spent without generating attributed sales. **Compare hours** shows whether a pattern repeats across dates.
 
 The generator gives the discovery campaign higher click costs and lower conversion rates on weekday mornings. Evening shopping demand is stronger. These patterns are deliberate demo inputs. The comparison illustrates how someone could identify time slots to investigate.
 

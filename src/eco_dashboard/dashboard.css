@@ -1,0 +1,106 @@
+.stMainBlockContainer {
+    max-width: 84rem;
+    padding: 4.25rem clamp(1rem, 4vw, 3rem) 3rem;
+}
+
+.dashboard-intro {
+    box-sizing: border-box;
+    padding: 1.35rem 1.65rem;
+    border: 1px solid #d8e6df;
+    border-radius: 1rem;
+    color: #142d25;
+    background: #e8f2ec;
+}
+
+.dashboard-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.34fr);
+    align-items: end;
+    gap: 2rem;
+    padding: clamp(1.55rem, 3vw, 2.5rem);
+    border-color: #163a30;
+    color: #f4fbf6;
+    background: radial-gradient(ellipse at 95% 10%, #245e4c 0%, transparent 57%), #15372d;
+}
+
+.dashboard-intro h1 {
+    padding: 0;
+    margin: .45rem 0 .65rem;
+    color: inherit;
+    font-size: clamp(1.8rem, 3.7vw, 2.85rem);
+    font-weight: 720;
+    letter-spacing: -.038em;
+    line-height: 1.12;
+}
+
+.dashboard-hero h1 {
+    font-size: clamp(2rem, 3.4vw, 3.2rem);
+}
+
+.dashboard-intro p {
+    margin: 0;
+    color: #415c51;
+    max-width: 72ch;
+    font-size: .98rem;
+    line-height: 1.6;
+}
+
+.dashboard-hero p {
+    color: #d4e9df;
+}
+
+.dashboard-eyebrow, .dashboard-coverage-label {
+    display: block;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .095em;
+    text-transform: uppercase;
+}
+
+.dashboard-eyebrow {
+    color: #276c55;
+}
+
+.dashboard-hero .dashboard-eyebrow,
+.dashboard-hero .dashboard-coverage-label {
+    color: #a9d6be;
+}
+
+.dashboard-coverage {
+    padding: .85rem 1rem;
+    border: 1px solid #688b7c;
+    border-radius: .65rem;
+    background: #163d33;
+}
+
+.dashboard-coverage strong {
+    display: block;
+    margin-top: .35rem;
+    font-weight: 650;
+    color: #f4fbf6;
+    font-size: .95rem;
+}
+
+[class*="st-key-panel-"],
+div[data-testid="stMetric"] {
+    background: #fff;
+}
+
+[data-testid="stMetricValue"] {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+    .dashboard-intro {
+        padding: 1.25rem;
+    }
+
+    .dashboard-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .dashboard-coverage {
+        width: fit-content;
+    }
+}

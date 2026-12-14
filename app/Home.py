@@ -3,54 +3,86 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-def _add_src_to_path() -> None:
-    here = Path(__file__).resolve()
-    for parent in [here.parent, *here.parents]:
-        if (parent / "src" / "eco_dashboard").is_dir():
-            sys.path.insert(0, str(parent / "src"))
-            return
-    raise RuntimeError(f"Could not locate src/eco_dashboard above {here}")
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
 
+from eco_dashboard.dashboard_common import load_dsr_daily, sidebar_data_controls
+from eco_dashboard.dashboard_ui import GREEN, ORANGE, POUND, gbp, page_header, ratio_percent, show_chart
 
-_add_src_to_path()
+st.set_page_config(page_title="Amazon UK | Sales & PPC", layout="wide")
+dsr = load_dsr_daily().sort_values("date")
+if dsr.empty:
+    st.info("No daily sales data is available.")
+    st.stop()
 
-import streamlit as st  # noqa: E402
-
-from eco_dashboard.dashboard_common import load_dsr_daily, load_orders, sidebar_data_controls  # noqa: E402
-
-st.set_page_config(page_title="Amazon UK PPC Dayparting Dashboard", page_icon="📊", layout="wide")
+end_date = dsr["date"].max()
+page_header(
+    "Amazon UK Sales & PPC",
+    "Track sales and ad spend, compare the paid and organic mix, and see how performance varies by hour.",
+    "Performance overview",
+    f"{dsr['date'].min():%d %b} to {end_date:%d %b %Y}",
+)
 sidebar_data_controls()
 
-st.title("📊 Amazon.co.uk Performance")
-st.caption("Portfolio demo | Synthetic data")
-st.caption(
-    "Ads vs. total sales, organic mix, and hourly order patterns. "
-    "Order data is filtered to Amazon.co.uk and shown in UK local time (GMT/BST)."
+period_options = {"All dates": None, "Last 28 days": 28, "Last 7 days": 7}
+period = st.segmented_control(
+    "Reporting period", list(period_options), default="All dates", required=True,
+    label_visibility="collapsed",
 )
+days = period_options[period]
+view = dsr if days is None else dsr.loc[dsr["date"] >= end_date - pd.Timedelta(days=days - 1)]
+st.caption(f"Showing {view['date'].min():%d %b} to {view['date'].max():%d %b %Y}")
 
-dsr = load_dsr_daily()
-orders = load_orders()
+total_sales = view["total_sales"].sum()
+ad_spend = view["ads_spend"].sum()
+organic_sales = view["organic_sales"].sum()
+paid_sales = view["ads_sales"].sum()
+cards = st.columns(4, gap="small")
+cards[0].metric("Total sales", gbp(total_sales), border=True)
+cards[1].metric("Ad spend", gbp(ad_spend), border=True)
+cards[2].metric("TACOS", ratio_percent(ad_spend, total_sales), border=True, help="Ad spend divided by total sales for the selected period.")
+cards[3].metric("Organic share", ratio_percent(organic_sales, total_sales), border=True, help="Organic sales divided by total sales for the selected period.")
 
-col1, col2, col3, col4, col5 = st.columns(5)
-col1.metric("Date range", f"{dsr['date'].min():%d %b} – {dsr['date'].max():%d %b %Y}")
-col2.metric("Total sales (period)", f"£{dsr['total_sales'].sum():,.0f}")
-col3.metric("Ad spend (period)", f"£{dsr['ads_spend'].sum():,.0f}")
-col4.metric("Avg TACOS", f"{dsr['tacos'].mean() * 100:.1f}%")
-col5.metric("Avg organic sales %", f"{dsr['organic_sales_pct'].mean() * 100:.1f}%")
+trend_col, mix_col = st.columns([1.8, 1], gap="medium")
+with trend_col, st.container(border=True, key="panel-sales-trend"):
+    st.subheader("Sales and ad spend")
+    trend = go.Figure()
+    for column, label, color in (
+        ("total_sales", "Total sales", GREEN),
+        ("ads_spend", "Ad spend", ORANGE),
+    ):
+        trend.add_trace(go.Scatter(
+            x=view["date"], y=view[column], name=label, mode="lines",
+            line=dict(color=color, width=2.5),
+            hovertemplate=f"{POUND}%{{y:,.0f}}",
+        ))
+    trend.update_layout(hovermode="x unified", yaxis_tickprefix=POUND)
+    show_chart(trend, height=310)
 
-st.divider()
-st.markdown(
-    """
-    **Pages** (see the sidebar):
-    - **Day on Day** — line chart of TACOS, sales and ad spend with a date-range filter.
-    - **Organic vs Ads** — organic share of sales/sessions/orders, CVR & AOV split, and a
-      free-pick chart for any other DSR metric.
-    - **Hourly Patterns** — hour-of-day order/sales patterns built from the raw order
-      reports (Amazon.co.uk only, converted from UTC to UK local time).
-    - **Hourly PPC Analysis** - campaign efficiency by hour and weekday.
-    """
-)
+with mix_col, st.container(border=True, key="panel-sales-mix"):
+    st.subheader("Sales mix")
+    if paid_sales > 0 or organic_sales > 0:
+        mix = go.Figure(go.Pie(
+            labels=["Organic", "Ad-attributed"],
+            values=[organic_sales, paid_sales],
+            hole=0.66, sort=False, textinfo="percent",
+            marker=dict(colors=[GREEN, ORANGE]),
+            hovertemplate=f"%{{label}}: {POUND}%{{value:,.0f}}<extra></extra>",
+        ))
+        show_chart(mix, height=310)
+    else:
+        st.info("No sales in this period.")
 
-st.subheader("Sample fictional UK order lines")
-st.dataframe(orders.head(200), width="stretch", height=300)
+st.subheader("Explore the dashboard")
+links = st.columns(3, gap="medium")
+for slot, (path, title, description) in zip(links, (
+    ("pages/1_Day_on_Day.py", "Daily trends", "Compare sales, spend, and efficiency."),
+    ("pages/3_Hourly_Patterns.py", "Hourly order demand", "Find the busiest hours in UK local time."),
+    ("pages/4_Hourly_PPC_Analysis.py", "Hourly PPC analysis", "Compare campaign efficiency by weekday and hour."),
+)):
+    with slot, st.container(border=True):
+        st.page_link(path, label=title)
+        st.caption(description)

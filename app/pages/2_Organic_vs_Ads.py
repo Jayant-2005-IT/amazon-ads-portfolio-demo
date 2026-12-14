@@ -3,85 +3,94 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-def _add_src_to_path() -> None:
-    here = Path(__file__).resolve()
-    for parent in [here.parent, *here.parents]:
-        if (parent / "src" / "eco_dashboard").is_dir():
-            sys.path.insert(0, str(parent / "src"))
-            return
-    raise RuntimeError(f"Could not locate src/eco_dashboard above {here}")
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
 
+from eco_dashboard.dashboard_common import load_dsr_daily, sidebar_data_controls
+from eco_dashboard.dashboard_ui import BLUE, GREEN, ORANGE, POUND, date_window, page_header, ratio_percent, show_chart
 
-_add_src_to_path()
-
-import plotly.express as px  # noqa: E402
-import plotly.graph_objects as go  # noqa: E402
-import streamlit as st  # noqa: E402
-
-from eco_dashboard.dashboard_common import load_dsr_daily, sidebar_data_controls  # noqa: E402
-
-st.set_page_config(page_title="Organic vs Ads", page_icon="🌱", layout="wide")
-sidebar_data_controls()
-st.title("🌱 Organic vs Ads")
-st.caption("Portfolio demo | Synthetic data")
+st.set_page_config(page_title="Organic vs Ads | Amazon UK", layout="wide")
+page_header("Organic vs ads", "See how organic traffic and advertising contribute to sales and orders.", "Channel performance")
 
 df = load_dsr_daily().sort_values("date")
-min_d, max_d = df["date"].min().date(), df["date"].max().date()
-date_range = st.sidebar.date_input("Date range", value=(min_d, max_d), min_value=min_d, max_value=max_d)
-if isinstance(date_range, tuple) and len(date_range) == 2:
-    start, end = date_range
-else:
-    start, end = min_d, max_d
-view = df.loc[(df["date"].dt.date >= start) & (df["date"].dt.date <= end)].copy()
+if df.empty:
+    st.info("No daily sales data is available.")
+    st.stop()
+with st.sidebar:
+    st.subheader("Filters")
+    start, end = date_window(df["date"], "organic_dates")
+sidebar_data_controls()
 
-c1, c2, c3 = st.columns(3)
-c1.metric("Avg organic sales %", f"{view['organic_sales_pct'].mean() * 100:.1f}%")
-c2.metric("Avg organic sessions %", f"{view['organic_sessions_pct'].mean() * 100:.1f}%")
-c3.metric("Avg organic orders %", f"{view['organic_orders_pct'].mean() * 100:.1f}%")
+view = df.loc[df["date"].between(pd.Timestamp(start), pd.Timestamp(end))]
+if view.empty:
+    st.info("No data matches the selected dates.")
+    st.stop()
 
-st.subheader("Organic share of sales, sessions & orders over time")
-fig = go.Figure()
-for col, label in [
-    ("organic_sales_pct", "Organic sales %"),
-    ("organic_sessions_pct", "Organic sessions %"),
-    ("organic_orders_pct", "Organic orders %"),
-]:
-    fig.add_trace(go.Scatter(x=view["date"], y=view[col] * 100, name=label, mode="lines"))
-fig.update_layout(height=420, yaxis_title="%", hovermode="x unified", legend=dict(orientation="h", y=1.08))
-st.plotly_chart(fig, width="stretch")
+for card, metric in zip(st.columns(3, gap="small"), ("sales", "sessions", "orders")):
+    card.metric(
+        f"Organic {metric} share",
+        ratio_percent(view[f"organic_{metric}"].sum(), view[f"total_{metric}"].sum()),
+        border=True,
+    )
 
-st.subheader("Sessions: total vs organic vs ad clicks")
-fig2 = go.Figure()
-fig2.add_trace(go.Scatter(x=view["date"], y=view["total_sessions"], name="Total sessions"))
-fig2.add_trace(go.Scatter(x=view["date"], y=view["organic_sessions"], name="Organic sessions"))
-fig2.add_trace(go.Scatter(x=view["date"], y=view["ads_clicks"], name="Ad clicks"))
-fig2.update_layout(height=380, yaxis_title="Sessions", hovermode="x unified", legend=dict(orientation="h", y=1.08))
-st.plotly_chart(fig2, width="stretch")
+mix_tab, traffic_tab, conversion_tab, explorer_tab = st.tabs(
+    ["Organic share", "Traffic", "Order value & conversion", "Explore metrics"]
+)
+with mix_tab, st.container(border=True, key="panel-organic-mix"):
+    st.subheader("Organic share over time")
+    mix = go.Figure()
+    for metric in ("sales", "sessions", "orders"):
+        mix.add_trace(go.Scatter(
+            x=view["date"], y=view[f"organic_{metric}_pct"], name=metric.title(),
+            mode="lines", hovertemplate="%{y:.1%}",
+        ))
+    mix.update_layout(yaxis_tickformat=".0%", hovermode="x unified")
+    show_chart(mix, height=365)
 
-st.subheader("AOV & CVR: organic vs ads")
-colA, colB = st.columns(2)
-with colA:
-    figA = go.Figure()
-    figA.add_trace(go.Scatter(x=view["date"], y=view["organic_aov"], name="Organic AOV"))
-    figA.add_trace(go.Scatter(x=view["date"], y=view["ads_aov"], name="Ads AOV"))
-    figA.update_layout(title="AOV (£)", height=350, hovermode="x unified")
-    st.plotly_chart(figA, width="stretch")
-with colB:
-    figB = go.Figure()
-    figB.add_trace(go.Scatter(x=view["date"], y=view["organic_cvr"] * 100, name="Organic CVR"))
-    figB.add_trace(go.Scatter(x=view["date"], y=view["ads_cvr"] * 100, name="Ads CVR"))
-    figB.update_layout(title="CVR (%)", height=350, hovermode="x unified")
-    st.plotly_chart(figB, width="stretch")
+with traffic_tab, st.container(border=True, key="panel-traffic"):
+    st.subheader("Sessions and ad clicks")
+    traffic = go.Figure()
+    for column, label, color in (
+        ("total_sessions", "Total sessions", BLUE),
+        ("organic_sessions", "Organic sessions", GREEN),
+        ("ads_clicks", "Ad clicks", ORANGE),
+    ):
+        traffic.add_trace(go.Scatter(
+            x=view["date"], y=view[column], name=label, mode="lines", line_color=color,
+        ))
+    traffic.update_layout(hovermode="x unified", yaxis_tickformat=",")
+    show_chart(traffic, height=365)
 
-st.subheader("Explore any other metric")
-skip = {"date", "day_name", "month", "week", "__source_file"}
-all_metrics = [c for c in df.columns if c not in skip]
-picked = st.multiselect("Metrics to plot", all_metrics, default=["total_cvr", "organic_cvr"])
-if picked:
-    fig3 = px.line(view, x="date", y=picked)
-    fig3.update_layout(height=420, hovermode="x unified", legend=dict(orientation="h", y=1.08))
-    st.plotly_chart(fig3, width="stretch")
+with conversion_tab:
+    charts = st.columns(2)
+    for slot, suffix, title, tick, hover in (
+        (charts[0], "aov", "Average order value", dict(tickprefix=POUND), f"{POUND}%{{y:,.2f}}"),
+        (charts[1], "cvr", "Conversion rate", dict(tickformat=".0%"), "%{y:.1%}"),
+    ):
+        with slot, st.container(border=True, key=f"panel-{suffix}"):
+            st.subheader(title)
+            fig = go.Figure()
+            for prefix, label, color in (("organic", "Organic", GREEN), ("ads", "Ads", ORANGE)):
+                fig.add_trace(go.Scatter(
+                    x=view["date"], y=view[f"{prefix}_{suffix}"], name=label,
+                    mode="lines", line_color=color, hovertemplate=hover,
+                ))
+            fig.update_layout(yaxis=tick, hovermode="x unified")
+            show_chart(fig, height=330)
 
-st.subheader("Underlying data")
-st.dataframe(view, width="stretch", height=300)
+with explorer_tab, st.container(border=True, key="panel-organic-explorer"):
+    dimensions = {"date", "day_name", "month", "week", "__source_file"}
+    metrics = [col for col in view.columns if col not in dimensions]
+    labels = {col: col.replace("_", " ").replace(" pct", " share").title() for col in metrics}
+    metric = st.selectbox("Metric", metrics, index=metrics.index("total_cvr"), format_func=labels.__getitem__)
+    explorer = px.line(view, x="date", y=metric, labels={"date": "", metric: labels[metric]})
+    if metric.endswith(("_cvr", "_ctr", "_pct")) or metric in {"acos", "tacos"} or "_share_" in metric:
+        explorer.update_yaxes(tickformat=".0%")
+    show_chart(explorer, height=340)
+
+with st.expander("Channel report data"):
+    st.dataframe(view.drop(columns="__source_file", errors="ignore"), hide_index=True, width="stretch")

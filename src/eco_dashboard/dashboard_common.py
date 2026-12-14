@@ -37,12 +37,10 @@ def load_orders_hourly() -> pd.DataFrame:
 
 
 def sidebar_data_controls() -> None:
-    with st.sidebar:
-        st.caption("📁 DS-3m.xlsx + Amazon order reports · Amazon.co.uk only")
-        if st.button("🔄 Rebuild from raw files", use_container_width=True):
-            with st.spinner("Rebuilding parquet cache..."):
-                reports = run_pipeline(force=True)
+    with st.sidebar.expander("Data tools"):
+        st.caption("Fictional Amazon UK sales and order reports")
+        if st.button("Rebuild sales and order data", width="stretch"):
+            with st.spinner("Rebuilding data..."):
+                run_pipeline(force=True)
             _read_parquet_cached.clear()
-            st.success(" · ".join(f"{r.name}: {r.rows} rows" for r in reports))
             st.rerun()
-        st.divider()
